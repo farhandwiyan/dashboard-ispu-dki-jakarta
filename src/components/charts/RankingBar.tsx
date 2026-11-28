@@ -2,12 +2,19 @@ import React from 'react';
 import { BarChart3 } from 'lucide-react';
 import { STATIONS, StationData } from '../../utils/dataParser';
 import { getChoroplethColor } from '../../utils/colorMapping';
+import { getBlindedBarLabel } from '../../utils/quizConfig';
 
 export interface RankingBarProps {
   onSelectStation?: (st: StationData) => void;
+  selectedStationId?: string | null;
+  blinded?: boolean;
 }
 
-export const RankingBar: React.FC<RankingBarProps> = ({ onSelectStation }) => {
+export const RankingBar: React.FC<RankingBarProps> = ({
+  onSelectStation,
+  selectedStationId = null,
+  blinded = false
+}) => {
   // Sort stations from cleanest (lowest avgIspu) to highest avgIspu
   const sortedStations = [...STATIONS].sort((a, b) => a.avgIspu - b.avgIspu);
   const axisMax = 100; // Sumbu X mutlak 0 s.d. 100 ISPU
@@ -15,6 +22,50 @@ export const RankingBar: React.FC<RankingBarProps> = ({ onSelectStation }) => {
   const rangeDiff = (
     sortedStations[sortedStations.length - 1].avgIspu - sortedStations[0].avgIspu
   ).toFixed(1);
+
+  if (blinded) {
+    return (
+      <div className="bg-white rounded-[20px] p-5 border border-[#CDEAEF] shadow-sm select-none pointer-events-none">
+        <div className="space-y-3.5 my-1">
+          {sortedStations.map((st, idx) => {
+            const choro = getChoroplethColor(st.avgIspu);
+            const fillPercent = Math.min(100, (st.avgIspu / axisMax) * 100);
+            return (
+              <div key={st.id}>
+                <div className="flex items-center justify-between text-xs font-bold mb-1">
+                  <div className="flex items-center gap-1.5 text-[#0D3843]">
+                    <span className="w-4 text-[#88A2AA] font-extrabold">
+                      {idx + 1}.
+                    </span>
+                    <span>{getBlindedBarLabel(idx)}</span>
+                  </div>
+                  <span className="font-extrabold text-[#0D3843]">
+                    {st.avgIspu.toFixed(1)}
+                  </span>
+                </div>
+                <div className="w-full h-3.5 bg-[#EAF5F7] rounded-none overflow-hidden border border-[#D7EFF2]">
+                  <div
+                    className="h-full rounded-none"
+                    style={{
+                      width: `${fillPercent.toFixed(1)}%`,
+                      backgroundColor: choro.fillColor
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex items-center justify-between text-[10px] font-bold text-[#94A3B8] pt-2 px-0.5">
+          <span>0</span>
+          <span>25</span>
+          <span>50</span>
+          <span>75</span>
+          <span>100</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bento-card p-5 flex flex-col justify-between h-full bg-white rounded-[20px] shadow-sm border border-[#CDEAEF]">
@@ -45,6 +96,7 @@ export const RankingBar: React.FC<RankingBarProps> = ({ onSelectStation }) => {
             const rank = idx + 1;
             const choro = getChoroplethColor(st.avgIspu);
             const fillPercent = Math.min(100, (st.avgIspu / axisMax) * 100);
+            const isSelected = selectedStationId === st.id;
             const rankBadge =
               rank === 1
                 ? 'Paling Bersih'
@@ -53,10 +105,15 @@ export const RankingBar: React.FC<RankingBarProps> = ({ onSelectStation }) => {
                 : `Puncak: ${st.maxIspu} ISPU`;
 
             return (
-              <div
+              <button
                 key={st.id}
+                type="button"
                 onClick={() => onSelectStation && onSelectStation(st)}
-                className="group cursor-pointer"
+                className={`w-full text-left group cursor-pointer rounded-xl p-1.5 -mx-1.5 transition-all ${
+                  isSelected
+                    ? 'bg-[#E6F7FA] ring-1 ring-[#14A9BC]'
+                    : 'hover:bg-[#F8FDFF]'
+                }`}
               >
                 <div className="flex items-center justify-between text-xs font-bold mb-1">
                   <div className="flex items-center gap-1.5 text-[#0D3843]">
@@ -86,11 +143,12 @@ export const RankingBar: React.FC<RankingBarProps> = ({ onSelectStation }) => {
                     className="h-full rounded-none transition-all duration-500 group-hover:brightness-95"
                     style={{
                       width: `${fillPercent.toFixed(1)}%`,
-                      backgroundColor: choro.fillColor
+                      backgroundColor: choro.fillColor,
+                      opacity: selectedStationId && !isSelected ? 0.45 : 1
                     }}
                   />
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

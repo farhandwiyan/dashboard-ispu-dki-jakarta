@@ -1,14 +1,26 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Layers, TrendingUp } from 'lucide-react';
-import { YOY_BREAKDOWN } from '../../utils/dataParser';
+import { getYoYBreakdownForStation, StationData } from '../../utils/dataParser';
 
-export const ComparisonStack: React.FC = () => {
-  const y2024 = YOY_BREAKDOWN[2024];
-  const y2025 = YOY_BREAKDOWN[2025];
+export interface ComparisonStackProps {
+  selectedStation?: StationData | null;
+}
 
-  const goodDelta = (
-    (y2025?.percentages.BAIK ?? 0) - (y2024?.percentages.BAIK ?? 0)
-  ).toFixed(1);
+export const ComparisonStack: React.FC<ComparisonStackProps> = ({
+  selectedStation = null
+}) => {
+  const yoy = useMemo(
+    () => getYoYBreakdownForStation(selectedStation?.name),
+    [selectedStation?.name]
+  );
+  const y2024 = yoy[2024];
+  const y2025 = yoy[2025];
+
+  const goodDeltaNum =
+    (y2025?.percentages.BAIK ?? 0) - (y2024?.percentages.BAIK ?? 0);
+  const goodDelta = goodDeltaNum.toFixed(1);
+  const goodDeltaSigned =
+    goodDeltaNum >= 0 ? `+${goodDelta}%` : `${goodDelta}%`;
 
   const years = [
     {
@@ -27,22 +39,35 @@ export const ComparisonStack: React.FC = () => {
     <div className="bento-card p-5 flex flex-col justify-between h-full bg-white rounded-[20px] shadow-sm border border-[#CDEAEF]">
       <div>
         {/* Header */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-3 gap-2">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-[#ECFDF5] text-[#059669] flex items-center justify-center flex-shrink-0">
               <Layers className="w-4 h-4 stroke-[2.4]" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-[#0D3843]">
-                Evaluasi Mutu Udara YoY (2024 vs 2025)
-              </h3>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-bold text-base text-[#0D3843]">
+                  Evaluasi Mutu Udara YoY (2024 vs 2025)
+                </h3>
+                {selectedStation && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F7FA] text-[#0284C7] border border-[#BAE6FD]">
+                    {selectedStation.id}
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-[#4E7682] mt-0.5">
                 100% Stacked Bar Chart • Proporsi Kolom `kategori` per `tahun`
               </p>
             </div>
           </div>
-          <span className="text-[11px] font-bold text-[#059669] bg-[#ECFDF5] px-2.5 py-1 rounded-full border border-[#A7F3D0]">
-            +{goodDelta}% Hari Baik
+          <span
+            className={`text-[11px] font-bold px-2.5 py-1 rounded-full border flex-shrink-0 ${
+              goodDeltaNum >= 0
+                ? 'text-[#059669] bg-[#ECFDF5] border-[#A7F3D0]'
+                : 'text-[#B45309] bg-[#FFFBEB] border-[#FDE68A]'
+            }`}
+          >
+            {goodDeltaSigned} Hari Baik
           </span>
         </div>
 
@@ -134,13 +159,16 @@ export const ComparisonStack: React.FC = () => {
       <div className="mt-2 p-2.5 rounded-xl bg-[#F8FDFF] border border-[#D5F0F5] flex items-start gap-2 text-xs">
         <TrendingUp className="w-4 h-4 text-[#059669] flex-shrink-0 mt-0.5" />
         <p className="text-[11.5px] text-[#4E7682] leading-relaxed">
-          <strong className="text-[#0D3843]">Evaluasi Data CSV (2024 vs 2025):</strong>{' '}
-          Proporsi hari <strong>BAIK</strong> meningkat signifikan dari{' '}
-          <strong>{y2024.percentages.BAIK.toFixed(1)}%</strong> (168 hari) menjadi{' '}
-          <strong>{y2025.percentages.BAIK.toFixed(1)}%</strong> (276 hari,{' '}
-          <strong>+{goodDelta}% YoY</strong>), diiringi penurunan rata-rata ISPU tahunan dari{' '}
+          <strong className="text-[#0D3843]">
+            Evaluasi {selectedStation ? selectedStation.name : 'Data CSV'} (2024 vs 2025):
+          </strong>{' '}
+          Proporsi hari <strong>BAIK</strong>{' '}
+          {goodDeltaNum >= 0 ? 'meningkat' : 'berubah'} dari{' '}
+          <strong>{y2024.percentages.BAIK.toFixed(1)}%</strong> ({y2024.counts.BAIK} hari) menjadi{' '}
+          <strong>{y2025.percentages.BAIK.toFixed(1)}%</strong> ({y2025.counts.BAIK} hari,{' '}
+          <strong>{goodDeltaSigned} YoY</strong>), diiringi perubahan rata-rata ISPU tahunan dari{' '}
           <strong>{y2024.meanIspu.toFixed(1)}</strong> menjadi{' '}
-          <strong>{y2025.meanIspu.toFixed(1)} ISPU</strong> (0 kejadian Sangat Tidak Sehat di 2025).
+          <strong>{y2025.meanIspu.toFixed(1)} ISPU</strong> ({y2025.counts['SANGAT TIDAK SEHAT']} kejadian Sangat Tidak Sehat di 2025).
         </p>
       </div>
     </div>
