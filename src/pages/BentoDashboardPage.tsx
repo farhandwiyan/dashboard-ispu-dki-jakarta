@@ -151,7 +151,12 @@ export const BentoDashboardPage: React.FC = () => {
             )}
           </div>
         }
-        zone2Left={<TemporalTrendPanel selectedStation={selectedStationFilter} />}
+        zone2Left={
+          <TemporalTrendPanel
+            selectedStation={selectedStationFilter}
+            onSelectStation={handleSelectStationFilter}
+          />
+        }
         zone2Right={
           <SpatialMapPanel
             searchQuery={searchQuery}
