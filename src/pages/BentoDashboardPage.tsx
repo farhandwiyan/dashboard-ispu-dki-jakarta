@@ -30,7 +30,7 @@ export const BentoDashboardPage: React.FC = () => {
   return (
     <LayoutGrid
       zone1={<ExecutiveScorecards />}
-      zone2Left={<TemporalTrendPanel />}
+      zone2Left={<TemporalTrendPanel onSelectStation={handleSelectStation} />}
       zone2Right={
         <SpatialMapPanel
           onSelectStation={handleSelectStation}
