@@ -63,7 +63,7 @@ export const BentoDashboardPage: React.FC = () => {
         </header>
       }
       zone1={<ExecutiveScorecards />}
-      zone2Left={<TemporalTrendPanel />}
+      zone2Left={<TemporalTrendPanel onSelectStation={handleSelectStation} />}
       zone2Right={
         <SpatialMapPanel
           searchQuery={searchQuery}
