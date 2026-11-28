@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useReducer } from 'react';
 import { ExecutiveScorecards } from '../components/bento/ExecutiveScorecards';
 import { TemporalTrendPanel } from '../components/bento/TemporalTrendPanel';
 import { SpatialMapPanel, EnlargedSpatialMap } from '../components/bento/SpatialMapPanel';
@@ -7,59 +7,43 @@ import { YoYStackedBarPanel } from '../components/bento/YoYStackedBarPanel';
 import { HexaMetricGridPanel } from '../components/bento/HexaMetricGridPanel';
 import { SearchBarWidget } from '../components/bento/SearchBarWidget';
 import { LayoutGrid } from '../components/ui/LayoutGrid';
-import { StationData, EXECUTIVE_SUMMARY, STATIONS } from '../utils/dataParser';
+import { StationData, EXECUTIVE_SUMMARY } from '../utils/dataParser';
 import { getIspuCategory } from '../utils/colorMapping';
+import {
+  createInitialDashboardFilterState,
+  reduceDashboardFilterState
+} from '../utils/dashboardFilterState';
 import { Filter, Maximize2, RotateCcw, Wind, X } from 'lucide-react';
 
-function getInitialUjiState(): {
-  ujiTask: string | null;
-  initialStation: StationData | null;
-  initialKecamatan: string | null;
-} {
-  if (typeof window === 'undefined') {
-    return { ujiTask: null, initialStation: null, initialKecamatan: null };
-  }
-  const params = new URLSearchParams(window.location.search);
-  const ujiTask = params.get('uji')?.toUpperCase() || null;
-  if (ujiTask === 'B2') {
-    const dki3 = STATIONS.find((s) => s.id === 'DKI3') || null;
-    return { ujiTask, initialStation: dki3, initialKecamatan: 'JAGAKARSA' };
-  }
-  return { ujiTask, initialStation: null, initialKecamatan: null };
-}
-
 export const BentoDashboardPage: React.FC = () => {
-  const initUji = getInitialUjiState();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStationFilter, setSelectedStationFilter] =
-    useState<StationData | null>(initUji.initialStation);
-  const [selectedKecamatan, setSelectedKecamatan] = useState<string | null>(
-    initUji.initialKecamatan
+  const [filterState, dispatchFilter] = useReducer(
+    reduceDashboardFilterState,
+    typeof window !== 'undefined' ? window.location.search : '',
+    createInitialDashboardFilterState
   );
-  const [modalStation, setModalStation] = useState<StationData | null>(null);
-  const [resetCount, setResetCount] = useState(0);
+
+  const {
+    searchQuery,
+    selectedStation: selectedStationFilter,
+    selectedKecamatan,
+    modalStation,
+    resetCount
+  } = filterState;
 
   const handleSelectStationFilter = (st: StationData, kecName?: string) => {
-    setSelectedStationFilter(st);
-    setSelectedKecamatan(kecName || null);
+    dispatchFilter({ type: 'selectStation', station: st, kecamatan: kecName });
   };
 
   const handleResetFilter = () => {
-    setSelectedStationFilter(null);
-    setSelectedKecamatan(null);
-    setSearchQuery('');
-    setModalStation(null);
-    setResetCount((c) => c + 1);
+    dispatchFilter({ type: 'resetAll' });
   };
 
   const handleOpenDetailModal = (st: StationData, kecName?: string) => {
-    setSelectedStationFilter(st);
-    setSelectedKecamatan(kecName || null);
-    setModalStation(st);
+    dispatchFilter({ type: 'openModal', station: st, kecamatan: kecName });
   };
 
   const handleCloseModal = () => {
-    setModalStation(null);
+    dispatchFilter({ type: 'closeModal' });
   };
 
   const avgCat = modalStation ? getIspuCategory(modalStation.avgIspu) : null;
@@ -97,8 +81,17 @@ export const BentoDashboardPage: React.FC = () => {
             <div className="w-full md:w-88 flex-shrink-0">
               <SearchBarWidget
                 placeholder="Cari kecamatan"
-                onSearch={(q) => setSearchQuery(q)}
-                onSelectResult={(st, kec) => handleSelectStationFilter(st, kec)}
+                resetKey={resetCount}
+                onSearch={(q) => dispatchFilter({ type: 'searchChange', query: q })}
+                onSelectResult={(st, kec) =>
+                  dispatchFilter({
+                    type: 'selectResult',
+                    station: st,
+                    kecamatan: kec,
+                    displayQuery: kec || st.id
+                  })
+                }
+                onClear={() => dispatchFilter({ type: 'clearSearch' })}
               />
             </div>
           </header>

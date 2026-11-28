@@ -269,27 +269,34 @@ function diagnoseIssues(
     list.push(t);
     byTask.set(t.task, list);
   }
-  let worstTask: { task: TaskId; errorRate: number; completion: number } | null =
-    null;
+  const failingTasks: Array<{
+    task: TaskId;
+    errorRate: number;
+    completion: number;
+  }> = [];
   for (const [taskId, list] of byTask.entries()) {
     const err = mean(list.map((t) => t.wrongSubmits + t.deadClicks));
     const comp =
       (list.filter((t) => t.success && !t.gaveUp).length / list.length) * 100;
-    if (!worstTask || err > worstTask.errorRate) {
-      worstTask = { task: taskId, errorRate: err, completion: comp };
+    if (comp < 90 || err > 0.5) {
+      failingTasks.push({ task: taskId, errorRate: err, completion: comp });
     }
   }
 
-  if (worstTask && (worstTask.errorRate > 0.5 || worstTask.completion < 90)) {
+  failingTasks.sort(
+    (a, b) => a.completion - b.completion || b.errorRate - a.errorRate
+  );
+
+  for (const t of failingTasks) {
     items.push({
-      severity: worstTask.completion < 90 ? 'critical' : 'warning',
-      task: worstTask.task,
-      title: `Hambatan interaksi pada Task ${worstTask.task}`,
-      detail: `Tingkat keberhasilan ${worstTask.completion.toFixed(
+      severity: t.completion < 90 ? 'critical' : 'warning',
+      task: t.task,
+      title: `Hambatan interaksi pada Task ${t.task}`,
+      detail: `Tingkat keberhasilan ${t.completion.toFixed(
         1
-      )}%, rata-rata error & dead-click ${worstTask.errorRate.toFixed(2)} per sesi.`,
+      )}%, rata-rata error & dead-click ${t.errorRate.toFixed(2)} per sesi.`,
       recommendation:
-        worstTask.task === 'B2'
+        t.task === 'B2'
           ? 'Buat tombol Reset Filter lebih kontras dan lengkapi label penanda filter aktif.'
           : 'Tambahkan petunjuk visual klik peta/pencarian untuk memicu cross-filter secara lebih intuitif.'
     });

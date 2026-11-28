@@ -2,6 +2,7 @@ import React from 'react';
 import { BarChart3 } from 'lucide-react';
 import { STATIONS, StationData } from '../../utils/dataParser';
 import { getChoroplethColor } from '../../utils/colorMapping';
+import { getBlindedBarLabel } from '../../utils/quizConfig';
 
 export interface RankingBarProps {
   onSelectStation?: (st: StationData) => void;
@@ -36,7 +37,7 @@ export const RankingBar: React.FC<RankingBarProps> = ({
                     <span className="w-4 text-[#88A2AA] font-extrabold">
                       {idx + 1}.
                     </span>
-                    <span>Titik Pantau {String.fromCharCode(65 + idx)}</span>
+                    <span>{getBlindedBarLabel(idx)}</span>
                   </div>
                   <span className="font-extrabold text-[#0D3843]">
                     {st.avgIspu.toFixed(1)}

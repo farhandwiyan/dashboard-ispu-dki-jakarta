@@ -158,4 +158,61 @@ describe('API handlers auth, results, submit, logout', () => {
     assert.equal(validMock.getStatus(), 200);
     assert.deepEqual(validMock.getBody(), { ok: false, status: 'not_configured' });
   });
+
+  it('POST /api/submit rejects non-JSON 200 HTML response from Apps Script with 502', async () => {
+    process.env.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/fake/exec';
+    process.env.APPS_SCRIPT_SECRET = 'sec';
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response('<html><body>Sign in</body></html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html' }
+      })) as typeof fetch;
+
+    try {
+      const mock = createMockRes();
+      await submitHandler(
+        {
+          method: 'POST',
+          headers: {},
+          body: {
+            version: 1,
+            id: 'A-7X2P',
+            profile: { name: 'Budi', persona: 'A', age: '20–29', literacy: 4, mode: 'Tatap muka 1-on-1' },
+            consent: { agreed: true, at: '2026-11-28T04:00:10.000Z' },
+            l3: [],
+            l4: [],
+            sus: [4, 2, 4, 2, 4, 2, 4, 2, 4, 2],
+            susScore: 75
+          }
+        } as ApiRequest,
+        mock.res
+      );
+      assert.equal(mock.getStatus(), 502);
+      assert.equal(
+        (mock.getBody() as { status?: string }).status,
+        'upstream_invalid_response'
+      );
+    } finally {
+      globalThis.fetch = origFetch;
+      delete process.env.APPS_SCRIPT_URL;
+      delete process.env.APPS_SCRIPT_SECRET;
+    }
+  });
+
+  it('GET /api/results rejects tampered and expired cookies with 401', async () => {
+    process.env.AUTH_SECRET = 'signing-secret-test-value';
+    const valid = createSessionToken(process.env.AUTH_SECRET, 3600);
+    const tampered = valid.slice(0, -1) + (valid.endsWith('x') ? 'y' : 'x');
+    const expired = createSessionToken(process.env.AUTH_SECRET, 10, Date.now() - 60_000);
+
+    for (const cookieVal of [tampered, expired]) {
+      const m = createMockRes();
+      await resultsHandler(
+        { method: 'GET', headers: { cookie: `ispu_hasil_session=${cookieVal}` } } as ApiRequest,
+        m.res
+      );
+      assert.equal(m.getStatus(), 401);
+    }
+  });
 });

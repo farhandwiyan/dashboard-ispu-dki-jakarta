@@ -19,6 +19,8 @@ export interface SearchSuggestionItem {
 interface SearchBarWidgetProps {
   onSearch?: (query: string) => void;
   onSelectResult?: (station: StationData, kecamatanName?: string) => void;
+  onClear?: () => void;
+  resetKey?: number;
   placeholder?: string;
 }
 
@@ -33,12 +35,22 @@ function toTitleCase(str: string): string {
 export const SearchBarWidget: React.FC<SearchBarWidgetProps> = ({
   onSearch,
   onSelectResult,
+  onClear,
+  resetKey = 0,
   placeholder = 'Cari kecamatan'
 }) => {
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number>(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (resetKey > 0) {
+      setQuery('');
+      setIsOpen(false);
+      setActiveIndex(-1);
+    }
+  }, [resetKey]);
 
   // Build master list of 42 Kecamatan + 5 SPKU Stations
   const allItems = useMemo<SearchSuggestionItem[]>(() => {
@@ -187,7 +199,9 @@ export const SearchBarWidget: React.FC<SearchBarWidgetProps> = ({
     setQuery('');
     setIsOpen(false);
     setActiveIndex(-1);
-    if (onSearch) {
+    if (onClear) {
+      onClear();
+    } else if (onSearch) {
       onSearch('');
     }
   };

@@ -1,5 +1,5 @@
-import type { ApiRequest, ApiResponse } from './_lib/types';
-import { isHttpsRequest, readJsonBody } from './_lib/types';
+import type { ApiRequest, ApiResponse } from './_lib/types.js';
+import { isHttpsRequest, readJsonBody } from './_lib/types.js';
 import {
   SESSION_COOKIE_NAME,
   DEFAULT_SESSION_TTL_SECONDS,
@@ -9,7 +9,7 @@ import {
   resolveAuthSecret,
   safeEqualPassword,
   verifySessionToken
-} from './_lib/crypto';
+} from './_lib/crypto.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   const adminPassword = (process.env.ADMIN_PASSWORD ?? '').trim();

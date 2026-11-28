@@ -397,6 +397,10 @@ export const SUS_SCALE_LABELS = [
 
 export const AGE_GROUPS = ['< 20', '20–29', '30–39', '40–49', '≥ 50'];
 
+export function getBlindedBarLabel(index: number): string {
+  return `Baris ${String.fromCharCode(65 + index)}`;
+}
+
 export function getTasksForPersona(persona: PersonaCode): QuizTaskSpec[] {
   return L4_TASKS.filter((task) => task.persona === persona);
 }

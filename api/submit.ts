@@ -1,5 +1,5 @@
-import type { ApiRequest, ApiResponse } from './_lib/types';
-import { readJsonBody } from './_lib/types';
+import type { ApiRequest, ApiResponse } from './_lib/types.js';
+import { readJsonBody } from './_lib/types.js';
 
 function isValidPayload(body: Record<string, unknown> | null): boolean {
   if (!body) return false;
@@ -53,17 +53,23 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
 
     const text = await response.text();
+    let json: { ok?: boolean; error?: string } | null = null;
     try {
-      const json = JSON.parse(text) as { ok?: boolean; error?: string };
-      if (json.ok === false) {
-        return res.status(502).json({
-          ok: false,
-          status: 'upstream_rejected',
-          error: json.error ?? 'Apps Script menolak permintaan.'
-        });
-      }
+      json = JSON.parse(text) as { ok?: boolean; error?: string };
     } catch {
-      // Apps Script text response accepted when HTTP status is 2xx
+      return res.status(502).json({
+        ok: false,
+        status: 'upstream_invalid_response',
+        error: 'Google Apps Script tidak mengembalikan JSON yang valid. Periksa izin akses Web App (Who has access: Anyone).'
+      });
+    }
+
+    if (!json || json.ok !== true) {
+      return res.status(502).json({
+        ok: false,
+        status: 'upstream_rejected',
+        error: json?.error ?? 'Apps Script menolak permintaan.'
+      });
     }
 
     return res.status(200).json({ ok: true, status: 'ok' });

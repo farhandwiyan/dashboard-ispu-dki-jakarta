@@ -220,4 +220,81 @@ describe('usabilityMetrics & Fleiss Kappa', () => {
     assert.match(csv, /LOG LEVEL 3/);
     assert.match(csv, /LOG LEVEL 4/);
   });
+
+  it('diagnoses every Level 4 task below 90% completion even when another task has higher errorRate', () => {
+    const p1 = makePayload('A-1', 'A', ['CBQ-1', 'CBQ-2', 'CBQ-3'], {
+      l4: [
+        {
+          task: 'A1',
+          order: 1,
+          success: false,
+          gaveUp: true,
+          time: 40,
+          wrongSubmits: 0,
+          clicks: 2,
+          deadClicks: 0,
+          filterChanges: 0,
+          crossfilter: false,
+          resetUsed: false,
+          answers: {},
+          log: ''
+        },
+        {
+          task: 'A2',
+          order: 2,
+          success: true,
+          gaveUp: false,
+          time: 20,
+          wrongSubmits: 0,
+          clicks: 3,
+          deadClicks: 1,
+          filterChanges: 0,
+          crossfilter: null,
+          resetUsed: false,
+          answers: {},
+          log: ''
+        }
+      ]
+    });
+    const p2 = makePayload('A-2', 'A', ['CBQ-1', 'CBQ-2', 'CBQ-3'], {
+      l4: [
+        {
+          task: 'A1',
+          order: 1,
+          success: false,
+          gaveUp: true,
+          time: 45,
+          wrongSubmits: 0,
+          clicks: 2,
+          deadClicks: 0,
+          filterChanges: 0,
+          crossfilter: false,
+          resetUsed: false,
+          answers: {},
+          log: ''
+        },
+        {
+          task: 'A2',
+          order: 2,
+          success: true,
+          gaveUp: false,
+          time: 18,
+          wrongSubmits: 0,
+          clicks: 2,
+          deadClicks: 0,
+          filterChanges: 0,
+          crossfilter: null,
+          resetUsed: false,
+          answers: {},
+          log: ''
+        }
+      ]
+    });
+
+    const report = computeAggregateMetrics([p1, p2]);
+    assert.ok(
+      report.diagnosis.some((d) => d.task === 'A1'),
+      'Expected Task A1 (0% completion) to be diagnosed even with 0 errorRate'
+    );
+  });
 });

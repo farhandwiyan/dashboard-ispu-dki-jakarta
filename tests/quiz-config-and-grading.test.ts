@@ -15,6 +15,7 @@ import {
   shuffleArray,
   sanitizeText,
   formatSummaryText,
+  getBlindedBarLabel,
   type QuizSubmissionPayload
 } from '../src/utils/quizConfig';
 
@@ -134,5 +135,13 @@ describe('quizConfig domain items & ordering', () => {
     assert.match(summary, /\[L3\];D1/);
     assert.match(summary, /\[L4\];A1/);
     assert.match(summary, /\[SUS\];.*skor 75/);
+  });
+
+  it('provides neutral blinded bar labels without KPI/CBQ keywords', () => {
+    const labels = [0, 1, 2, 3, 4].map((i) => getBlindedBarLabel(i));
+    assert.deepEqual(labels, ['Baris A', 'Baris B', 'Baris C', 'Baris D', 'Baris E']);
+    for (const lbl of labels) {
+      assert.doesNotMatch(lbl, /titik pantau|ispu|dki/i);
+    }
   });
 });

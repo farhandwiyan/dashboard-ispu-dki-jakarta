@@ -1,10 +1,10 @@
-import type { ApiRequest, ApiResponse } from './_lib/types';
+import type { ApiRequest, ApiResponse } from './_lib/types.js';
 import {
   SESSION_COOKIE_NAME,
   parseCookies,
   resolveAuthSecret,
   verifySessionToken
-} from './_lib/crypto';
+} from './_lib/crypto.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'GET') {

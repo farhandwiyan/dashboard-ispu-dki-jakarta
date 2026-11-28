@@ -1,6 +1,6 @@
-import type { ApiRequest, ApiResponse } from './_lib/types';
-import { isHttpsRequest } from './_lib/types';
-import { buildClearCookie } from './_lib/crypto';
+import type { ApiRequest, ApiResponse } from './_lib/types.js';
+import { isHttpsRequest } from './_lib/types.js';
+import { buildClearCookie } from './_lib/crypto.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'POST') {
