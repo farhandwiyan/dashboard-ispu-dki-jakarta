@@ -8,6 +8,7 @@ import { MapPin, RotateCcw, X } from 'lucide-react';
 export interface SpatialMapProps {
   onSelectStation?: (st: StationData, kecamatanName?: string) => void;
   searchQuery?: string;
+  selectedStationId?: string | null;
 }
 
 export interface EnlargedSpatialMapProps {
@@ -19,13 +20,18 @@ export interface EnlargedSpatialMapProps {
 
 export const SpatialMap: React.FC<SpatialMapProps> = ({
   onSelectStation,
-  searchQuery = ''
+  searchQuery = '',
+  selectedStationId = null
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const geoJsonLayerRef = useRef<L.GeoJSON | null>(null);
   const onSelectStationRef = useRef(onSelectStation);
   onSelectStationRef.current = onSelectStation;
+  const searchQueryRef = useRef(searchQuery);
+  searchQueryRef.current = searchQuery;
+  const selectedStationIdRef = useRef(selectedStationId);
+  selectedStationIdRef.current = selectedStationId;
 
   useEffect(() => {
     if (!mapContainerRef.current) return;
@@ -123,9 +129,25 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
               target.bringToFront();
             },
             mouseout: (e) => {
-              if (geoJsonLayerRef.current) {
+              if (!geoJsonLayerRef.current) return;
+              const q = searchQueryRef.current.trim().toUpperCase();
+              const activeSt = selectedStationIdRef.current;
+              if (!q && !activeSt) {
                 geoJsonLayerRef.current.resetStyle(e.target);
+                return;
               }
+              const isMatch = q
+                ? kecName.includes(q) ||
+                  cityName.includes(q) ||
+                  st.name.toUpperCase().includes(q) ||
+                  st.id.toUpperCase().includes(q)
+                : stId === activeSt;
+              e.target.setStyle({
+                fillColor: choro.fillColor,
+                fillOpacity: isMatch ? 0.9 : 0.22,
+                weight: isMatch ? 2.5 : 1,
+                color: isMatch ? (q ? '#F59E0B' : '#0D3843') : '#FFFFFF'
+              });
             },
             click: () => {
               if (st && onSelectStationRef.current) {
@@ -189,7 +211,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
     };
   }, []);
 
-  // React to searchQuery changes by highlighting matching polygons
+  // React to searchQuery or selectedStationId changes by highlighting matching polygons
   useEffect(() => {
     if (!geoJsonLayerRef.current) return;
     const q = searchQuery.trim().toUpperCase();
@@ -210,7 +232,7 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
       const st = STATIONS.find((s) => s.id === stId) || STATIONS[0];
       const choro = getChoroplethColor(st.avgIspu);
 
-      if (!q) {
+      if (!q && !selectedStationId) {
         layer.setStyle({
           fillColor: choro.fillColor,
           fillOpacity: 0.68,
@@ -220,20 +242,21 @@ export const SpatialMap: React.FC<SpatialMapProps> = ({
         return;
       }
 
-      const isMatch =
-        kecName.includes(q) ||
-        cityName.includes(q) ||
-        st.name.toUpperCase().includes(q) ||
-        st.id.toUpperCase().includes(q);
+      const isMatch = q
+        ? kecName.includes(q) ||
+          cityName.includes(q) ||
+          st.name.toUpperCase().includes(q) ||
+          st.id.toUpperCase().includes(q)
+        : stId === selectedStationId;
 
       layer.setStyle({
         fillColor: choro.fillColor,
-        fillOpacity: isMatch ? 0.9 : 0.2,
+        fillOpacity: isMatch ? 0.9 : 0.22,
         weight: isMatch ? 2.5 : 1,
-        color: isMatch ? '#F59E0B' : '#FFFFFF'
+        color: isMatch ? (q ? '#F59E0B' : '#0D3843') : '#FFFFFF'
       });
     });
-  }, [searchQuery]);
+  }, [searchQuery, selectedStationId]);
 
   const sortedStations = [...STATIONS].sort((a, b) => a.avgIspu - b.avgIspu);
 
