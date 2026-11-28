@@ -290,6 +290,14 @@ function mean(vals: number[]): number {
 
 export const RAW_CSV_ROWS: RawIspuRow[] = parseIspuCsv(rawCsv);
 
+export function getStationFilteredRows(stationName?: string | null): RawIspuRow[] {
+  const key = stationName?.trim();
+  if (!key) return RAW_CSV_ROWS;
+  return RAW_CSV_ROWS.filter(
+    (r) => r.stasiun_clean === key || r.stasiun_clean.startsWith(`${key} `)
+  );
+}
+
 // 1. Station Aggregations (DKI1 - DKI5)
 function buildStationData(rows: RawIspuRow[]): StationData[] {
   const stationOrder = [
@@ -667,6 +675,61 @@ function buildSubIndices(rows: RawIspuRow[]): SubIndexInfo[] {
 }
 
 export const SUB_INDICES: SubIndexInfo[] = buildSubIndices(RAW_CSV_ROWS);
+
+const monthlyCache = new Map<string, MonthlyTrend[]>();
+const dailyCache = new Map<string, DailyPeakPoint[]>();
+const yoyCache = new Map<string, Record<number, YoYCategoryStat>>();
+const subIndexCache = new Map<string, SubIndexInfo[]>();
+
+export function getMonthlyTrendsForStation(stationName?: string | null): MonthlyTrend[] {
+  const key = stationName?.trim() || '';
+  if (!key) return MONTHLY_TRENDS;
+  const cached = monthlyCache.get(key);
+  if (cached) return cached;
+  const computed = buildMonthlyTrends(getStationFilteredRows(key));
+  monthlyCache.set(key, computed);
+  return computed;
+}
+
+export function getDailyPeakSeriesForStation(stationName?: string | null): DailyPeakPoint[] {
+  const key = stationName?.trim() || '';
+  if (!key) return DAILY_PEAK_SERIES;
+  const cached = dailyCache.get(key);
+  if (cached) return cached;
+  const computed = buildDailyPeakSeries(getStationFilteredRows(key));
+  dailyCache.set(key, computed);
+  return computed;
+}
+
+export function getTopAnomaliesForStation(
+  stationName?: string | null,
+  limit: number = 10
+): DailyPeakPoint[] {
+  const series = getDailyPeakSeriesForStation(stationName);
+  return [...series].sort((a, b) => b.maxIspu - a.maxIspu).slice(0, limit);
+}
+
+export function getYoYBreakdownForStation(
+  stationName?: string | null
+): Record<number, YoYCategoryStat> {
+  const key = stationName?.trim() || '';
+  if (!key) return YOY_BREAKDOWN;
+  const cached = yoyCache.get(key);
+  if (cached) return cached;
+  const computed = buildYoYBreakdown(getStationFilteredRows(key));
+  yoyCache.set(key, computed);
+  return computed;
+}
+
+export function getSubIndicesForStation(stationName?: string | null): SubIndexInfo[] {
+  const key = stationName?.trim() || '';
+  if (!key) return SUB_INDICES;
+  const cached = subIndexCache.get(key);
+  if (cached) return cached;
+  const computed = buildSubIndices(getStationFilteredRows(key));
+  subIndexCache.set(key, computed);
+  return computed;
+}
 
 export const CITY_STATION_MAP: Record<string, string> = {
   'JAKARTA PUSAT': 'DKI1',

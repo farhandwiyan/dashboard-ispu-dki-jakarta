@@ -1,15 +1,28 @@
-import React from 'react';
-import { SUB_INDICES, SubIndexInfo } from '../../utils/dataParser';
+import React, { useMemo } from 'react';
+import {
+  getSubIndicesForStation,
+  StationData,
+  SubIndexInfo
+} from '../../utils/dataParser';
 import { MetricCard } from '../ui/MetricCard';
 import { Layers, AlertCircle, Info } from 'lucide-react';
 
 interface HexaMetricGridPanelProps {
   onSelectSubIndex?: (info: SubIndexInfo) => void;
+  selectedStation?: StationData | null;
 }
 
 export const HexaMetricGridPanel: React.FC<HexaMetricGridPanelProps> = ({
-  onSelectSubIndex
+  onSelectSubIndex,
+  selectedStation = null
 }) => {
+  const subIndices = useMemo(
+    () => getSubIndicesForStation(selectedStation?.name),
+    [selectedStation?.name]
+  );
+  const exceededItems = subIndices.filter((item) => item.isExceeded);
+  const topExceeded = exceededItems[0];
+
   return (
     <div className="bento-card p-5 bg-white rounded-[20px] shadow-sm border border-[#CDEAEF] flex flex-col justify-between">
       <div>
@@ -20,9 +33,16 @@ export const HexaMetricGridPanel: React.FC<HexaMetricGridPanelProps> = ({
               <Layers className="w-4 h-4 stroke-[2.4]" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-[#0D3843]">
-                Rincian 6 Parameter Pencemar Ambien (`data_bersih.csv`)
-              </h3>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-bold text-base text-[#0D3843]">
+                  Rincian 6 Parameter Pencemar Ambien (`data_bersih.csv`)
+                </h3>
+                {selectedStation && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F7FA] text-[#0284C7] border border-[#BAE6FD]">
+                    {selectedStation.id}
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-[#4E7682] mt-0.5">
                 Sub-Indices Hexa-Metric Grid • Rata-rata (`mean`) `pm10`, `pm25`, `so2`, `co`, `o3`, `no2` vs Baku Mutu Statis
               </p>
@@ -38,7 +58,7 @@ export const HexaMetricGridPanel: React.FC<HexaMetricGridPanelProps> = ({
 
         {/* Hexa-Metric Grid: 6 Separate Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 my-2">
-          {SUB_INDICES.map((item) => (
+          {subIndices.map((item) => (
             <MetricCard
               key={item.code}
               variant="hexa"
@@ -69,7 +89,11 @@ export const HexaMetricGridPanel: React.FC<HexaMetricGridPanelProps> = ({
 
         <div className="flex items-center gap-1.5 text-[#B54708] font-semibold bg-[#FFF8E6] px-2.5 py-1 rounded-lg border border-[#FEDF89]/60">
           <AlertCircle className="w-3.5 h-3.5 text-[#D92D20] flex-shrink-0" />
-          <span>PM2.5 (mean 71.4) adalah satu-satunya parameter yang melebihi ambang baku mutu (+9.8%)</span>
+          <span>
+            {topExceeded
+              ? `${topExceeded.code} (mean ${topExceeded.avgValue.toFixed(1)}) melebihi ambang baku mutu (${topExceeded.ratioPercent.toFixed(1)}% batas)`
+              : 'Seluruh parameter berada di bawah ambang batas referensi'}
+          </span>
         </div>
       </div>
     </div>

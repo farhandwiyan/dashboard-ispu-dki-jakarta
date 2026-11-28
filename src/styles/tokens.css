@@ -388,3 +388,72 @@ body {
   background-color: var(--bento-teal-500);
 }
 
+/* ==============================================================================
+   USABILITY TESTING PRINT & CONSENT SHEET RULES
+   ============================================================================== */
+.consent-print {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .consent-print {
+    display: block !important;
+    padding: 24px 32px;
+    color: #0f172a;
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .consent-print h1 {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 4px 0;
+  }
+  .consent-print .sub {
+    font-size: 12px;
+    color: #475569;
+    margin: 0 0 16px 0;
+  }
+  .consent-print table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 16px;
+  }
+  .consent-print th,
+  .consent-print td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 10px;
+    text-align: left;
+  }
+  .consent-print th {
+    width: 150px;
+    background: #f8fafc;
+  }
+  .consent-print ol {
+    padding-left: 20px;
+    margin: 8px 0 24px 0;
+  }
+  .consent-print li {
+    margin-bottom: 6px;
+  }
+  .consent-print .print-sign {
+    margin-top: 28px;
+  }
+  .consent-print .print-name {
+    margin-top: 44px;
+  }
+  .consent-print .foot {
+    margin-top: 28px;
+    font-size: 11px;
+    color: #64748b;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 8px;
+  }
+}
+
