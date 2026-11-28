@@ -74,11 +74,11 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
   // SVG Geometry (shared dimensions)
   const svgWidth = 540;
-  const svgHeight = 230;
+  const svgHeight = 225;
   const padLeft = 36;
-  const padRight = 22;
+  const padRight = 20;
   const padTop = 28;
-  const padBottom = 30;
+  const padBottom = 28;
 
   const chartW = svgWidth - padLeft - padRight;
   const chartH = svgHeight - padTop - padBottom;
@@ -122,7 +122,6 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       } L ${monthPoints[0].x} ${padTop + chartH} Z`
     : '';
 
-  // Find actual peak & lowest monthly averages from CSV
   const highestMonth = [...MONTHLY_TRENDS].sort(
     (a, b) => b.avgIspu - a.avgIspu
   )[0];
@@ -208,27 +207,25 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       const tooClose = picked.some((p) => Math.abs(p.idx - m.idx) < 48);
       if (!tooClose && picked.length < 4) {
         let badgeX = m.x;
-        let badgeY = m.y - 14;
+        let badgeY = m.y - 13;
         let anchor: 'start' | 'middle' | 'end' = 'middle';
 
         // Anti-overlap horizontal & vertical adjustments
         if (m.x < padLeft + 55) {
           badgeX = m.x + 6;
-          badgeY = Math.max(16, m.y - 13);
+          badgeY = Math.max(15, m.y - 12);
           anchor = 'start';
         } else if (m.x > svgWidth - padRight - 55) {
           badgeX = m.x - 6;
-          badgeY = Math.max(16, m.y - 13);
+          badgeY = Math.max(15, m.y - 12);
           anchor = 'end';
         } else if (picked.length === 1) {
-          // 29 Agu '24 (idx ~241) shifted slightly left to leave ample room for 17 Nov '24 (idx ~321)
-          badgeX = m.x - 10;
-          badgeY = Math.max(17, m.y - 14);
+          badgeX = m.x - 12;
+          badgeY = Math.max(16, m.y - 13);
           anchor = 'middle';
         } else if (picked.length === 2) {
-          // 17 Nov '24 (idx ~321) shifted slightly right
-          badgeX = m.x + 12;
-          badgeY = Math.max(24, m.y - 12);
+          badgeX = m.x + 14;
+          badgeY = Math.max(22, m.y - 11);
           anchor = 'middle';
         }
 
@@ -256,7 +253,6 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     const ratio = Math.max(0, Math.min(1, (relX - padLeft) / chartW));
     const approxIdx = Math.round(ratio * (DAILY_PEAK_SERIES.length - 1));
 
-    // Snap to a nearby top peak if cursor is within 9px horizontally, otherwise show exact day
     const nearbyPeak = topMarkers.find((m) => Math.abs(m.x - relX) <= 9);
     if (nearbyPeak) {
       setHoveredDailyPoint(nearbyPeak.rec);
@@ -274,39 +270,37 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
   return (
     <div className="bento-card p-5 flex flex-col justify-between h-full bg-white rounded-[20px] shadow-sm border border-[#CDEAEF] relative">
-      {/* Header Bar with Segmented Toggle Switcher */}
+      {/* Header Bar with Single-Line Segmented Toggle Switcher */}
       <div
         className={`flex flex-col sm:flex-row sm:items-center ${
           blinded ? 'justify-end' : 'justify-between'
-        } gap-3 mb-3`}
+        } gap-2.5 mb-3`}
       >
         {!blinded && (
-          <div>
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-[#F0F9FF] text-[#0284C7] flex items-center justify-center flex-shrink-0">
-                <Activity className="w-4 h-4 stroke-[2.4]" />
-              </div>
-              <div>
-                <h3 className="font-bold text-base text-[#0D3843]">
-                  {activeTab === 'spline'
-                    ? 'Tren Siklus Rata-Rata ISPU Bulanan'
-                    : 'Puncak Absolut Harian & Stasiun SPKU'}
-                </h3>
-                <p className="text-xs text-[#4E7682] mt-0.5">
-                  {activeTab === 'spline'
-                    ? `23 Periode Bulanan (${MONTHLY_TRENDS[0]?.label} – ${
-                        MONTHLY_TRENDS[MONTHLY_TRENDS.length - 1]?.label
-                      })`
-                    : `${DAILY_PEAK_SERIES.length} Hari Pengamatan • Nilai Mentah Tertinggi (max) per Stasiun`}
-                </p>
-              </div>
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-xl bg-[#F0F9FF] text-[#0284C7] flex items-center justify-center flex-shrink-0">
+              <Activity className="w-4 h-4 stroke-[2.4]" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-bold text-base text-[#0D3843] truncate">
+                {activeTab === 'spline'
+                  ? 'Tren Siklus Rata-Rata ISPU Bulanan'
+                  : 'Puncak Absolut Harian & Stasiun SPKU'}
+              </h3>
+              <p className="text-xs text-[#4E7682] mt-0.5 truncate">
+                {activeTab === 'spline'
+                  ? `23 Periode Bulanan (${MONTHLY_TRENDS[0]?.label} – ${
+                      MONTHLY_TRENDS[MONTHLY_TRENDS.length - 1]?.label
+                    })`
+                  : `${DAILY_PEAK_SERIES.length} Hari Pantau • Lonjakan Nilai Max & Stasiun`}
+              </p>
             </div>
           </div>
         )}
 
-        {/* Clear Segmented Tab Toggle (Tren Bulanan | Puncak Absolut) */}
+        {/* Segmented Tab Toggle: guaranteed 1 line via flex-shrink-0 & whitespace-nowrap */}
         <div
-          className="inline-flex bg-[#F0FAFB] p-1 rounded-full border border-[#BCE8ED] self-start sm:self-auto"
+          className="inline-flex items-center flex-shrink-0 whitespace-nowrap bg-[#F0FAFB] p-1 rounded-full border border-[#BCE8ED] self-start sm:self-auto"
           role="tablist"
           aria-label="Pilih mode grafik deret waktu"
         >
@@ -315,7 +309,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             role="tab"
             aria-selected={activeTab === 'spline'}
             onClick={() => setActiveTab('spline')}
-            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex-shrink-0 ${
               activeTab === 'spline'
                 ? 'bg-[#0284C7] text-white shadow-xs'
                 : 'text-[#4E7682] hover:text-[#0D3843]'
@@ -328,7 +322,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             role="tab"
             aria-selected={activeTab === 'anomaly'}
             onClick={() => setActiveTab('anomaly')}
-            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex-shrink-0 ${
               activeTab === 'anomaly'
                 ? 'bg-[#0284C7] text-white shadow-xs'
                 : 'text-[#4E7682] hover:text-[#0D3843]'
@@ -454,7 +448,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                       i === 22) && (
                       <text
                         x={pt.x}
-                        y={svgHeight - 10}
+                        y={svgHeight - 8}
                         fontSize="8.5"
                         fill="#64748B"
                         fontWeight="600"
@@ -482,7 +476,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
             {/* Hover Tooltip Overlay */}
             {hoveredMonthIdx !== null && MONTHLY_TRENDS[hoveredMonthIdx] && (
-              <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-[#0D3843] text-white px-3 py-1.5 rounded-xl shadow-lg border border-white/20 text-xs flex items-center gap-2 pointer-events-none z-10">
+              <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-[#0D3843] text-white px-3 py-1.5 rounded-xl shadow-lg border border-white/20 text-xs flex items-center gap-2 pointer-events-none z-10 whitespace-nowrap">
                 <span className="font-bold">
                   {MONTHLY_TRENDS[hoveredMonthIdx].label}:
                 </span>
@@ -531,12 +525,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             <svg
               ref={anomalySvgRef}
               viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-              className="w-full h-auto max-h-[195px] cursor-crosshair"
+              className="w-full h-auto max-h-[190px] cursor-crosshair"
               onMouseMove={handleAnomalySvgMouseMove}
               onMouseLeave={() => setHoveredDailyPoint(null)}
             >
               <defs>
-                {/* Muted neutral area gradient so daily baseline fluctuation does not create orange noise */}
+                {/* Muted neutral area gradient */}
                 <linearGradient
                   id="mutedBaselineGrad"
                   x1="0"
@@ -610,7 +604,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 {blinded ? '200' : 'Sangat Tidak Sehat (200)'}
               </text>
 
-              {/* Muted Daily Fluctuation Baseline (Slate-300, low opacity) */}
+              {/* Muted Daily Fluctuation Baseline */}
               <path d={dailyAreaPath} fill="url(#mutedBaselineGrad)" />
               <polyline
                 fill="none"
@@ -654,7 +648,6 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                       handleStationClick(rec.station);
                     }}
                   >
-                    {/* Lollipop vertical stem from baseline */}
                     <line
                       x1={x}
                       y1={baselineY}
@@ -665,20 +658,19 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                       strokeOpacity={isPeakOne ? '0.85' : '0.6'}
                     />
 
-                    {/* Outer Halo / Ring for #1 Absolute Peak or Active Peak */}
                     {(isPeakOne || isActive) && (
                       <>
                         <circle
                           cx={x}
                           cy={y}
-                          r={isPeakOne ? 10 : 8}
+                          r={isPeakOne ? 9.5 : 7.5}
                           fill={markerColor}
                           fillOpacity={isPeakOne ? 0.18 : 0.15}
                         />
                         <circle
                           cx={x}
                           cy={y}
-                          r={isPeakOne ? 6.8 : 5.8}
+                          r={isPeakOne ? 6.5 : 5.5}
                           fill="none"
                           stroke={markerColor}
                           strokeWidth={1.2}
@@ -687,11 +679,10 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                       </>
                     )}
 
-                    {/* Core Lollipop Head */}
                     <circle
                       cx={x}
                       cy={y}
-                      r={isPeakOne ? 4.6 : isActive ? 4.2 : 3.4}
+                      r={isPeakOne ? 4.4 : isActive ? 4 : 3.3}
                       fill={markerColor}
                       stroke="#FFFFFF"
                       strokeWidth={1.5}
@@ -708,8 +699,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     .replace('2024', "'24")
                     .replace('2025', "'25");
                   const labelText = `${stCode} • ${rec.maxIspu} (${shortDate})`;
-                  const pillW = isPeakOne ? 108 : 102;
-                  const pillH = 16;
+                  const pillW = isPeakOne ? 106 : 100;
+                  const pillH = 15;
                   const rectX =
                     anchor === 'start'
                       ? badgeX
@@ -728,7 +719,6 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                         handleStationClick(rec.station);
                       }}
                     >
-                      {/* Connector tick from point to badge */}
                       <line
                         x1={x}
                         y1={y - 4}
@@ -749,16 +739,16 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                         y={rectY}
                         width={pillW}
                         height={pillH}
-                        rx={5}
+                        rx={4.5}
                         fill={isPeakOne ? '#FEF2F2' : '#FFFBEB'}
                         stroke={isPeakOne ? '#EF4444' : '#F59E0B'}
-                        strokeWidth={isPeakOne ? '1.3' : '1'}
+                        strokeWidth={isPeakOne ? '1.2' : '0.95'}
                       />
                       <text
                         x={textX}
-                        y={rectY + 11}
+                        y={rectY + 10.5}
                         textAnchor="middle"
-                        fontSize="7.6"
+                        fontSize="7.4"
                         fontWeight="800"
                         fill={isPeakOne ? '#B91C1C' : '#B45309'}
                       >
@@ -769,7 +759,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 }
               )}
 
-              {/* Active Hovered Day Guide & Dot (when hovering regular days) */}
+              {/* Active Hovered Day Guide & Dot */}
               {hoveredDailyPoint && (
                 <g className="pointer-events-none">
                   {(() => {
@@ -818,7 +808,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   x={getDailyX(
                     Math.min(DAILY_PEAK_SERIES.length - 1, tick.idx)
                   )}
-                  y={svgHeight - 8}
+                  y={svgHeight - 7}
                   fontSize="8.5"
                   fill="#64748B"
                   fontWeight="600"
@@ -829,10 +819,10 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               ))}
             </svg>
 
-            {/* Active Anomaly Callout Bar */}
+            {/* Active Anomaly Callout Bar (Single-line layout) */}
             {activeDailyTooltip && (
-              <div className="mt-1 px-3 py-1.5 rounded-xl bg-[#0D3843] text-white text-xs flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+              <div className="mt-1 px-3 py-1.5 rounded-xl bg-[#0D3843] text-white text-xs flex items-center justify-between gap-2 whitespace-nowrap overflow-x-auto">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <AlertTriangle
                     className={`w-3.5 h-3.5 flex-shrink-0 ${
                       activeDailyTooltip.maxIspu > 200
@@ -844,18 +834,20 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     {activeDailyTooltip.displayDate}
                   </span>
                   <span className="text-[#94A3B8]">•</span>
-                  <span className="text-[#38BDF8] font-semibold">
+                  <span className="text-[#38BDF8] font-semibold truncate">
                     {activeDailyTooltip.station}
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 flex-shrink-0">
                   <span className="font-extrabold text-[#FDE68A]">
                     Max: {activeDailyTooltip.maxIspu} ISPU (
                     {activeDailyTooltip.pollutant})
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-white">
-                    {activeDailyTooltip.category}
-                  </span>
+                  {!blinded && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-white">
+                      {activeDailyTooltip.category}
+                    </span>
+                  )}
                 </div>
               </div>
             )}
@@ -881,13 +873,13 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     setSelectedAnomaly(rec);
                     handleStationClick(rec.station);
                   }}
-                  className={`p-1.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  className={`px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-[#FFFBEB] border-[#F59E0B] shadow-2xs'
                       : 'bg-[#F8FDFF] border-[#D5F0F5] hover:border-[#0284C7]'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[11px] font-extrabold text-[#0D3843]">
+                  <div className="flex items-center justify-between text-[11px] font-extrabold text-[#0D3843] whitespace-nowrap">
                     <span className="inline-flex items-center gap-1">
                       <span
                         className="w-2 h-2 rounded-full flex-shrink-0"
@@ -908,7 +900,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                       {rec.maxIspu}
                     </span>
                   </div>
-                  <div className="text-[10px] text-[#64748B] truncate">
+                  <div className="text-[10px] text-[#64748B] truncate whitespace-nowrap">
                     {rec.displayDate} • {rec.pollutant}
                   </div>
                 </button>
@@ -917,13 +909,16 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           </div>
 
           {!blinded && (
-            <div className="mt-2 pt-1.5 border-t border-[#F0FAFB] text-[11px] text-[#64748B] flex items-center gap-1.5">
+            <div className="mt-2 pt-1.5 border-t border-[#F0FAFB] text-[11px] text-[#64748B] flex items-center gap-1.5 whitespace-nowrap overflow-hidden">
               <Info className="w-3.5 h-3.5 text-[#0284C7] flex-shrink-0" />
-              <span>
+              <span className="truncate">
                 Rekor tertinggi CSV:{' '}
-                <strong>14 Feb 2024 (202 ISPU - Sangat Tidak Sehat)</strong> di
-                DKI3 Jagakarsa & <strong>29 Agu 2024 (187 ISPU)</strong> di
-                DKI4.
+                <strong className="text-[#0D3843]">
+                  14 Feb 2024 (202 ISPU • Sangat Tidak Sehat)
+                </strong>{' '}
+                di DKI3 Jagakarsa &{' '}
+                <strong className="text-[#0D3843]">29 Agu 2024 (187 ISPU)</strong>{' '}
+                di DKI4.
               </span>
             </div>
           )}
@@ -932,4 +927,3 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     </div>
   );
 };
-
