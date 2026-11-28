@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && tsc -p tsconfig.api.json && vite build",
+    "build": "node ./node_modules/typescript/bin/tsc && node ./node_modules/typescript/bin/tsc -p tsconfig.api.json && node ./node_modules/vite/bin/vite.js build",
     "preview": "vite preview"
   },
   "dependencies": {
